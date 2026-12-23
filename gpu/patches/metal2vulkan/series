@@ -92,5 +92,6 @@ Refresh-shader-API-and-runtime-records-for-the-rebas.patch
 Own-kernels-work-the-YCbCr-store-in-32-bits-where-it.patch
 Decode-padded-photo-planes-in-compute-argument-buffe.patch
 Sample-single-level-BGR10-XR-sRGB-images-in-linear-l.patch
+Runtime-record-passes-inline-in-dynamic-rendering-on.patch
 AIR-bind-program-scope-textures-and-samplers-as-para.patch
 Runtime-make-a-heap-texture-an-image-of-its-own-wher.patch
