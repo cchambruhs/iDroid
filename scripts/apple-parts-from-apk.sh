@@ -23,5 +23,7 @@ put share/Payload guest-installer/share
 put daemons/idroid-dns guest-dns
 cp "$A/daemons-mac/idroid-dns" build/guest-dns/idroid-dns-mac
 put daemons/idroid-location guest-location
+put cellular/idroid-cellular guest-cellular
+for side in phone watch; do put "native-clock-$side/idroid-stopwatch.dylib" "guest-stopwatch/native-clock-$side"; done
 # A zip made without the files' modes: the programs must be executable.
 find build/guest-* build/gpu/bundle* build/camera -type f -exec chmod 755 {} +

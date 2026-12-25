@@ -38,6 +38,7 @@ final class BluetoothOutput implements BluetoothSink.Output, Runnable {
     private final int generation;
     private final BluetoothCarPlay.Session car;
     private volatile boolean stopped;
+    private volatile boolean blurred; // the panel has lost its focus since this link opened
     private AudioTrack track;
 
     BluetoothOutput(Context context, BluetoothDevice device, LocalSocket socket, BluetoothCarPlay.Session car) {
@@ -90,6 +91,20 @@ final class BluetoothOutput implements BluetoothSink.Output, Runnable {
         return bytes >= 7 && bytes <= 16 ? bytes : 0;
     }
 
+    // Android's own Wi-Fi prompt takes the panel's focus. A car can turn off
+    // its access point as soon as this link closes, so keep the link for as
+    // long as the approved request lasts, and no longer than that even if the
+    // focus is back first. A speaker still closes with the focus.
+    private boolean allowed() {
+        return !blurred || (car != null && car.joining());
+    }
+
+    /** Main thread. False if the link has to close with the focus. */
+    boolean focus(boolean foreground) {
+        if (!foreground) blurred = true;
+        return allowed();
+    }
+
     @Override public void run() {
         BluetoothSink sink = car == null ? new BluetoothSink(this) : new BluetoothSink(this, car, false);
         try (LocalSocket owned = socket) {
@@ -99,13 +114,20 @@ final class BluetoothOutput implements BluetoothSink.Output, Runnable {
             StructPollfd[] fds = {p};
             byte[] data = new byte[BluetoothSink.MTU + 5];
             long checkAt = 0;
+            long discoverAt = car == null || !CarPlay.enabled(context) ? Long.MAX_VALUE
+                    : SystemClock.elapsedRealtime() + 1500;
             while (!stopped && generation == Kernel.generation()) {
                 long now = SystemClock.elapsedRealtime();
                 if (now >= checkAt) {
+                    if (!allowed()) break;
                     if (car != null) {
                         if (!Kernel.carPlayBluetooth() || !BluetoothLink.permitted(context) || car.keySize() < 0) break;
                     } else if (keySize(context, device) == 0) break;
                     checkAt = now + 250;
+                }
+                if (now >= discoverAt) {
+                    discoverAt = Long.MAX_VALUE;
+                    sink.startCarPlayClient();
                 }
                 if (car != null) car.pump();
                 if (Os.poll(fds, car != null ? 10 : 250) == 0) continue;

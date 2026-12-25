@@ -57,7 +57,29 @@ public class BootStatsTest {
     }
 
     public static void main(String[] args) {
+        if (!Boolean.TRUE.equals(BootStats.macPanelPortrait("650x1440@144")))
+            throw new AssertionError("running portrait panel");
+        if (!Boolean.FALSE.equals(BootStats.macPanelPortrait("1440x650@144")))
+            throw new AssertionError("running landscape panel");
+        if (BootStats.macPanelPortrait(null) != null || BootStats.macPanelPortrait("") != null
+                || BootStats.macPanelPortrait("invalid") != null)
+            throw new AssertionError("unknown geometry must not force a rotation");
+        String portraitBoot = BootStats.resolvePanelSpec("650x1440@144",
+                java.util.Arrays.asList("--panel", "1920x1080@160"));
+        if (!Boolean.FALSE.equals(BootStats.macPanelPortrait(portraitBoot)))
+            throw new AssertionError("effective panel override wins over portrait preference");
         slowBoot();
+        String display = "--carplay";
+        java.util.List<String> withDisplay = new java.util.ArrayList<>(java.util.Arrays.asList(
+                "--serial", display, "--carplay-bluetooth", display, display));
+        if (!BootStats.takeCarPlay(withDisplay) || !BootStats.takeCarPlayBluetooth(withDisplay)
+                || !withDisplay.equals(java.util.Arrays.asList("--serial", display))
+                || BootStats.takeCarPlay(withDisplay))
+            throw new AssertionError("only a standalone display option should enable CarPlay");
+        withDisplay.add(0, display);
+        withDisplay.add("/bin/test");
+        if (BootStats.takeCarPlay(withDisplay))
+            throw new AssertionError("a custom guest command may not enable CarPlay");
         String iap = "--carplay-bluetooth";
         java.util.List<String> opts = new java.util.ArrayList<>(java.util.Arrays.asList(
                 "--serial", iap, "--keyboard", "0", "1", "2", "3", "4", iap, "/bin/test", iap));

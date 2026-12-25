@@ -28,7 +28,7 @@ name: APK
 
 on:
   push:
-    branches: [main, pixel-fold-duo]
+    branches: [main, pixel-fold-duo, pixel-fold-main]
     tags: ['v*']
     paths-ignore: ['site/**', '**/*.md', '.github/workflows/site.yml', '.github/workflows/issues.yml', '.github/workflows/pr-review.yml', '.github/workflows/docker.yml', '.github/workflows/cache-prune.yml', '.github/ISSUE_TEMPLATE/**', '.github/scripts/**', '.github/prompts/**']
   pull_request:
@@ -51,7 +51,7 @@ permissions:
 # paths and times differ from runner to runner (gpu/README.md).
 env:
   RVG_COMMITTED_METALLIBS: 1
-  VERSION_NAME: 0.12.0-fold.3   # this fork's own build: iPhone Duo + the PowerVR crash fix
+  VERSION_NAME: 0.12.0-fold.4   # this fork's own build: iPhone Duo + the PowerVR crash fix
   NDK_VERSION: 29.0.14206865
   XCODE_VERSION: "27.2"
 
@@ -66,6 +66,27 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # all of the history and its tags: the app's version (scripts/build-apk.sh)
+
+      # What `ios` has just made, or the kept one, which is kept here: saved and read on Linux
+      # alike, and only after `ios` passed. Before all that builds, so that a step that fails
+      # below does not lose them: on main, every pull request would then wait for a Mac to make
+      # them again. Kept parts that went between ios-kept's look and this (GitHub drops old
+      # caches) leave no artifact to take either, and the download fails: run it again.
+      - uses: actions/cache/restore@v6
+        id: kept
+        with:
+          path: build/ios
+          key: ${{ needs.ios-kept.outputs.key }}
+      - uses: actions/download-artifact@v8
+        if: steps.kept.outputs.cache-hit != 'true'
+        with:
+          name: ios
+          path: build/ios
+      - uses: actions/cache/save@v6
+        if: steps.kept.outputs.cache-hit != 'true'
+        with:
+          path: build/ios
+          key: ${{ needs.ios-kept.outputs.key }}
 
       - name: Toolchains
         run: |
@@ -158,12 +179,12 @@ jobs:
         run: scripts/build.sh
 
       # The parts only Xcode builds: this fork gets no Mac runner. Upstream's CI made them from the
-      # same guest/ and gpu/bundle (tiann/iDroid run 50960474668, pull request 2456).
+      # same guest/ and gpu/bundle (tiann/iDroid's beta of 873056e).
       - name: Apple-side parts from upstream's build
-        # ci/apple-parts.tar.xz: scripts/apple-parts-from-apk.sh on that run's APK (artifact 17506381941).
+        # ci/apple-parts.tar.xz: scripts/apple-parts-from-apk.sh on that beta's APK.
         run: |
-          git diff --exit-code 45b8f7692d633fc5fa571900cbd7fa0dba085bef HEAD -- guest gpu/bundle gpu/patches/reims-vgpu gpu/sources.lock
-          echo "c977560a5c10b539b0845d741a5fde1ec97372f3f10b280c5da7757422aecf86  ci/apple-parts.tar.xz" | sha256sum -c -
+          git diff --exit-code b0020f9358e0116c90ffadd4305cf24b28d32db3 HEAD -- guest gpu/bundle gpu/patches/reims-vgpu gpu/sources.lock ':!*.md'
+          echo "26754fc103b91478003da142e09d2c70fdc27fc0c80511071d01fc5ebc427c9b  ci/apple-parts.tar.xz" | sha256sum -c -
           mkdir -p build && tar -xJf ci/apple-parts.tar.xz -C build
           find build/guest-* build/gpu/bundle* build/camera -type f -exec chmod 755 {} +
       - name: GPU library
@@ -233,6 +254,12 @@ jobs:
           scripts/build-apk.sh | tee build/apk.log
           # Every part is in it: build-apk.sh only warns about a missing one.
           if grep '^build-apk.sh: no' build/apk.log; then exit 1; fi
+          unzip -p build/apk/idroid.apk assets/airplay/H264H7.videoencoder |
+            cmp - build/guest-airplay/H264H7.videoencoder
+          for side in phone watch; do
+            lib="native-clock-$side/idroid-stopwatch.dylib"
+            unzip -p build/apk/idroid.apk "assets/$lib" | cmp - "build/guest-stopwatch/$lib"
+          done
           unzip -l build/apk/idroid.apk > build/apk-contents.txt
           for lib in libidroid_vulkan.so libvulkan_freedreno.so libvulkan_panfrost.so; do
             grep -q "lib/arm64-v8a/$lib\$" build/apk-contents.txt ||
@@ -254,12 +281,21 @@ jobs:
             java -cp "build/hid-tests:$CP" "dev.idroid.panel.${test}Test"
           done
 
-      - name: GPU driver selection
+      - name: GPU driver selection and guest failure diagnostics
         run: |
           CP="build/apk/classes:$ANDROID_HOME/platforms/android-37.0/android.jar"
-          mkdir -p build/gpu-tests
-          javac --release 8 -Xlint:-options -cp "$CP" -d build/gpu-tests tests/android/GpuDriverTest.java
-          java -cp "build/gpu-tests:$CP" dev.idroid.panel.GpuDriverTest
+          mkdir -p build/panel-tests
+          for test in GpuDriver ExitArchive; do
+            javac --release 8 -Xlint:-options -cp "$CP" -d build/panel-tests "tests/android/${test}Test.java"
+            java -cp "build/panel-tests:$CP" "dev.idroid.panel.${test}Test"
+          done
+
+      - name: TV remote
+        run: |
+          CP="build/apk/classes:$ANDROID_HOME/platforms/android-37.0/android.jar"
+          mkdir -p build/tv-tests
+          javac --release 8 -Xlint:-options -cp "$CP" -d build/tv-tests tests/android/TvRemoteTest.java
+          java -cp "build/tv-tests:$CP" dev.idroid.panel.TvRemoteTest
 
       - uses: actions/upload-artifact@v7
         with:
