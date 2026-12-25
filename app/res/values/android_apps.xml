@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_apps">Android apps on the Home Screen</string>
+    <string name="android_apps_detail">Adds an iOS icon that opens the Android app</string>
+    <string name="android_apps_add">Add</string>
+    <string name="android_apps_adding">Adding to the iOS Home Screen: %1$d</string>
+    <string name="android_apps_failed">Some apps could not be added</string>
+    <string name="android_apps_missing">That Android app is not installed</string>
+</resources>
