@@ -250,6 +250,14 @@ if [ -d build/guest-installer/share ]; then
   cp -R build/guest-installer/share/Payload "$O/assets/share/"
   (cd "$O" && zip -q -r base.apk assets/share)
 fi
+# The program behind Android apps' icons in iOS (scripts/build-androidapp.sh).
+if [ -f build/guest-androidapp/AndroidApp ]; then
+  mkdir -p "$O/assets/androidapp"
+  cp build/guest-androidapp/AndroidApp "$O/assets/androidapp/"
+  (cd "$O" && zip -q -r base.apk assets/androidapp)
+else
+  echo "build-apk.sh: no build/guest-androidapp: Android apps cannot be added to iOS"
+fi
 # The app's own license, for the settings' license page.
 mkdir -p "$O/assets" && cp LICENSE "$O/assets/LICENSE"
 (cd "$O" && zip -q base.apk assets/LICENSE)
