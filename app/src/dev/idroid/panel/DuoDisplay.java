@@ -17,7 +17,23 @@ import android.view.Display;
  * out for no device at all. The Android screens' shapes are within a percent of the panels'.
  */
 final class DuoDisplay {
-    static final int[] OUTER = {1398, 2034}, INNER = {2007, 2853};
+    /**
+     * A Pixel 10 Pro Fold's screens are taller (1080 x 2364) and nearer square (2076 x 2152) than
+     * the Duo's panels, which would leave bars on both. There the panels are the screens' own
+     * pixels: iOS lays the outer one out as a phone, and draws no more than is shown. The inner
+     * panel's picture lies a quarter turn from the device, so its sides are swapped.
+     */
+    private static final boolean PIXEL_FOLD = "rango".equals(android.os.Build.DEVICE);
+    static final int[] OUTER = PIXEL_FOLD ? new int[] {1080, 2364} : new int[] {1398, 2034};
+    static final int[] INNER = PIXEL_FOLD ? new int[] {2152, 2076} : new int[] {2007, 2853};
+
+    /** ikernel's options for panels that are not the Duo's own size; none where they are. */
+    static java.util.List<String> options() {
+        if (!PIXEL_FOLD) return java.util.Collections.emptyList();
+        return java.util.Arrays.asList("--panel", OUTER[0] + "x" + OUTER[1] + "@460",
+                "--panel2", INNER[0] + "x" + INNER[1]);
+    }
+
     private DuoDisplay() {}
 
     /** Whether the screen in use is the unfolded one (DuoTurns.unfoldedScreen). */

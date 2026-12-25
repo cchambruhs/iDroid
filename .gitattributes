@@ -12,3 +12,4 @@ docker/* text eol=lf
 # checkout and their diffs clean.
 tests/abi/expected/* text eol=lf
 tests/abi/deviations.txt text eol=lf
+ci/*.xz binary

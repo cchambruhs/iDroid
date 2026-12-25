@@ -1486,6 +1486,17 @@ void load() {
           v.s[0] = static_cast<char>(identity::display_scale());
     }
   }
+  // An iPhone Duo's inner panel is laid out at its display pipe's canvas (the device tree's
+  // dispsec canvas-width, -height), not at the size the framebuffer answers: --panel2 is both.
+  if (g_panel2_width && g_panel2_height) {
+    for (auto& n : g_nodes) {
+      if (n.name != "dispsec") continue;
+      for (auto& [key, v] : n.props.dict) {
+        const uint32_t px = key == "canvas-width" ? g_panel2_width : key == "canvas-height" ? g_panel2_height : 0;
+        if (px && v.t == Value::kData && v.s.size() == 4) v.s.assign(reinterpret_cast<const char*>(&px), 4);
+      }
+    }
+  }
   // MobileGestalt's DeviceSupportsDynamicIsland is /product's island-notch-location being
   // nonzero. A firmware made for an island iPhone says so itself, and keeps its island whatever
   // --dynamic-island says: its screen has no notch to fall back to.

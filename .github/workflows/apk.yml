@@ -51,7 +51,7 @@ permissions:
 # paths and times differ from runner to runner (gpu/README.md).
 env:
   RVG_COMMITTED_METALLIBS: 1
-  VERSION_NAME: 0.12.0-fold.1   # this fork's own build: iPhone Duo + the PowerVR crash fix
+  VERSION_NAME: 0.12.0-fold.2   # this fork's own build: iPhone Duo + the PowerVR crash fix
   NDK_VERSION: 29.0.14206865
   XCODE_VERSION: "27.2"
 
@@ -160,14 +160,12 @@ jobs:
       # The parts only Xcode builds: this fork gets no Mac runner. Upstream's CI made them from the
       # same guest/ and gpu/bundle (tiann/iDroid run 50960474668, pull request 2456).
       - name: Apple-side parts from upstream's build
-        env:
-          GH_TOKEN: ${{ github.token }}
+        # ci/apple-parts.tar.xz: scripts/apple-parts-from-apk.sh on that run's APK (artifact 17506381941).
         run: |
           git diff --exit-code 45b8f7692d633fc5fa571900cbd7fa0dba085bef HEAD -- guest gpu/bundle gpu/patches/reims-vgpu gpu/sources.lock
-          gh api repos/tiann/iDroid/actions/artifacts/17506381941/zip > "$RUNNER_TEMP/up.zip"
-          echo "f9d59391c592da5269633663d0857bc2d3d6f6bded81ffe19a2f7735102cd9b4  $RUNNER_TEMP/up.zip" | sha256sum -c -
-          unzip -q "$RUNNER_TEMP/up.zip" -d "$RUNNER_TEMP/up"
-          scripts/apple-parts-from-apk.sh "$RUNNER_TEMP"/up/*.apk
+          echo "c977560a5c10b539b0845d741a5fde1ec97372f3f10b280c5da7757422aecf86  ci/apple-parts.tar.xz" | sha256sum -c -
+          mkdir -p build && tar -xJf ci/apple-parts.tar.xz -C build
+          find build/guest-* build/gpu/bundle* build/camera -type f -exec chmod 755 {} +
       - name: GPU library
         if: steps.gpu-dist.outputs.cache-hit != 'true'
         run: |

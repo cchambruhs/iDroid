@@ -260,6 +260,7 @@ final class Kernel {
             cmd.add("--touch-rotate");
             cmd.add("0");
         }
+        if (device == Device.DUO) cmd.addAll(DuoDisplay.options());
         boolean cpuDisplay = gpu.isEmpty() || gpu.contains("--gpu-only");
         if (cpuDisplay && !safe && program.isEmpty() && !Gpu.cpuAllowed(c, home)
                 && !BootStats.requestsGpu(withProgram(extra))) {

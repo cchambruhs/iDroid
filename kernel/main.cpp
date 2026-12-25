@@ -324,16 +324,20 @@ int main(int argc, char** argv) {
     const auto& phone = identity::get();
     const unsigned width = iokit::g_panel_width ? iokit::g_panel_width : phone.panel_width;
     const unsigned height = iokit::g_panel_height ? iokit::g_panel_height : phone.panel_height;
-    char mode[48];
-    snprintf(mode, sizeof mode, "%ux%u@%u%s\n", width, height, identity::display_scale(),
-             iokit::g_dynamic_island ? " island" : "");
+    // An iPhone Duo's second panel counts where --panel2 sizes it.
+    char second[24] = "";
+    if (iokit::g_panel2_width && iokit::g_panel2_height)
+      snprintf(second, sizeof second, " %ux%u", iokit::g_panel2_width, iokit::g_panel2_height);
+    char mode[72];
+    snprintf(mode, sizeof mode, "%ux%u@%u%s%s\n", width, height, identity::display_scale(),
+             iokit::g_dynamic_island ? " island" : "", second);
     std::string d(root);
     while (d.size() > 1 && d.back() == '/') d.pop_back();
     size_t slash = d.find_last_of('/');
     if (slash != std::string::npos) d.resize(slash ? slash : 1);
     else d = ".";
     const std::string marker = (d == "/" ? "" : d) + "/display-mode";
-    char last[48] = {};
+    char last[72] = {};
     if (FILE* f = fopen(marker.c_str(), "r")) {
       if (!fgets(last, sizeof last, f)) last[0] = 0;
       fclose(f);
