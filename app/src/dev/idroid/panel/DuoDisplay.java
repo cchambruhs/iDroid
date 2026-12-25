@@ -23,15 +23,20 @@ final class DuoDisplay {
      * pixels: iOS lays the outer one out as a phone, and draws no more than is shown. The inner
      * panel's picture lies a quarter turn from the device, so its sides are swapped.
      */
-    private static final boolean PIXEL_FOLD = "rango".equals(android.os.Build.DEVICE);
-    static final int[] OUTER = PIXEL_FOLD ? new int[] {1080, 2364} : new int[] {1398, 2034};
-    static final int[] INNER = PIXEL_FOLD ? new int[] {2152, 2076} : new int[] {2007, 2853};
+    private static final int[] DUO_OUTER = {1398, 2034}, DUO_INNER = {2007, 2853},
+            PIXEL_OUTER = {1080, 2364}, PIXEL_INNER = {2152, 2076};
+
+    /** Experimental: asked for by a file pixel-fit beside the Duo's root, as apps still come out squashed. */
+    private static boolean pixelFit(Context c) {
+        return "rango".equals(android.os.Build.DEVICE)
+                && new java.io.File(Device.DUO.home(c), "pixel-fit").exists();
+    }
 
     /** ikernel's options for panels that are not the Duo's own size; none where they are. */
-    static java.util.List<String> options() {
-        if (!PIXEL_FOLD) return java.util.Collections.emptyList();
-        return java.util.Arrays.asList("--panel", OUTER[0] + "x" + OUTER[1] + "@460",
-                "--panel2", INNER[0] + "x" + INNER[1]);
+    static java.util.List<String> options(Context c) {
+        if (!pixelFit(c)) return java.util.Collections.emptyList();
+        return java.util.Arrays.asList("--panel", PIXEL_OUTER[0] + "x" + PIXEL_OUTER[1] + "@460",
+                "--panel2", PIXEL_INNER[0] + "x" + PIXEL_INNER[1]);
     }
 
     private DuoDisplay() {}
@@ -52,7 +57,8 @@ final class DuoDisplay {
 
     /** The panel iOS shows now: the inner one on the unfolded screen, the outer one on the folded. */
     static int[] shown(Context c) {
-        return onUnfoldedScreen(c) ? INNER : OUTER;
+        boolean fit = pixelFit(c);
+        return onUnfoldedScreen(c) ? (fit ? PIXEL_INNER : DUO_INNER) : (fit ? PIXEL_OUTER : DUO_OUTER);
     }
 
     /**

@@ -51,7 +51,7 @@ permissions:
 # paths and times differ from runner to runner (gpu/README.md).
 env:
   RVG_COMMITTED_METALLIBS: 1
-  VERSION_NAME: 0.12.0-fold.2   # this fork's own build: iPhone Duo + the PowerVR crash fix
+  VERSION_NAME: 0.12.0-fold.3   # this fork's own build: iPhone Duo + the PowerVR crash fix
   NDK_VERSION: 29.0.14206865
   XCODE_VERSION: "27.2"
 
