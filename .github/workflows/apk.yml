@@ -163,7 +163,7 @@ jobs:
         # ci/apple-parts.tar.xz: scripts/apple-parts-from-apk.sh on that beta's APK.
         run: |
           git diff --exit-code b0020f9358e0116c90ffadd4305cf24b28d32db3 HEAD -- guest gpu/bundle gpu/patches/reims-vgpu gpu/sources.lock ':!*.md'
-          echo "26754fc103b91478003da142e09d2c70fdc27fc0c80511071d01fc5ebc427c9b  ci/apple-parts.tar.xz" | sha256sum -c -
+          echo "09ffdc581304ebf02c54909207618948eda8c62e167c1d0e7fc2d2391be72b69  ci/apple-parts.tar.xz" | sha256sum -c -
           mkdir -p build && tar -xJf ci/apple-parts.tar.xz -C build
           find build/guest-* build/gpu/bundle* build/camera -type f -exec chmod 755 {} +
       - name: GPU library

@@ -13,11 +13,12 @@ put gpu/reims-graphics.bundle gpu/bundle
 put gpu-watch/reims-graphics.bundle gpu/bundle-watch
 put gpu-mac/reims-graphics.bundle gpu/bundle-mac
 put camera/ISP.mediacapture camera
+put daemons/idroid-camera-zoom.dylib camera
 put airplay/H264H7.videoencoder guest-airplay
 put audio/iDroidAudio.driver guest-audio
 put audio-mac/iDroidAudio.driver guest-audio-mac
 put gamepad/GamepadOutput.plugin guest-gamepad
-for f in idroid-installd idroid-pkgclient idroid-map-snapshot.dylib idroid-sensors.dylib; do put "daemons/$f" guest-installer; done
+for f in idroid-installd idroid-pkgclient idroid-map-snapshot.dylib idroid-sensors.dylib idroid-status-bar.dylib; do put "daemons/$f" guest-installer; done
 put daemons-mac/idroid-mac-input guest-installer
 put share/Payload guest-installer/share
 put daemons/idroid-dns guest-dns
