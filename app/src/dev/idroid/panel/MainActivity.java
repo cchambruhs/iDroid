@@ -1124,6 +1124,8 @@ public final class MainActivity extends Activity {
         super.onPause();
     }
 
+    private AndroidApps androidApps;
+
     private final VolumeKeys volumeKeys = new VolumeKeys() {
         @Override void delay(boolean start) {
             if (start) volumeHandler.postDelayed(this, CHORD_MS);
@@ -1170,6 +1172,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        androidApps = AndroidApps.watch(this);
         if (Device.current(this) == Device.DUO) {
             if (duoHinge == null) duoHinge = new DuoHinge(this, this::tellDuoHinge);
             duoHinge.start();
@@ -1502,6 +1505,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onStop() {
+        if (androidApps != null) { androidApps.stopWatching(); androidApps = null; }
         bluetooth.stop();
         if (mic != null) { mic.focus(false); mic = null; }
         View decor = getWindow().peekDecorView();

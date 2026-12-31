@@ -40,6 +40,11 @@
 
     <queries>
         <package android:name="moe.shizuku.privileged.api" />
+        <!-- The Android apps that can have an icon in iOS (AndroidApps). -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
     </queries>
 
     <application

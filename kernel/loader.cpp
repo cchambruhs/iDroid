@@ -29,6 +29,7 @@
 #include "commpage.h"
 #include "darwin.h"
 #include "gpu.h"
+#include "iokit.h"
 #include "isa_compat.h"
 #include "log.h"
 #include "memobj.h"
@@ -447,6 +448,56 @@ void set_counter_rate() {
   };
   for (uint64_t a : known->seconds_per_tick) put(a, 1 / rate);
   for (uint64_t a : known->ticks_per_second) put(a, rate);
+}
+
+// iOS lays out as an iPhone Duo only on screens of the Duo's own sizes, which its libraries hold
+// as literals. Where --panel and --panel2 give the panels another shape (a foldable's), the
+// literals get those sizes, in this process's copy of the pages. The status bar is chosen by the
+// inner panel's pixels (SystemStatusUI's nativeDisplayWidth): left alone it is one for another
+// phone, and every tap opens Control Center. Points are pixels by the display's scale.
+void fit_duo_panels() {
+  const auto& id = identity::get();
+  if (!identity::phone() || !id.panel2_width) return;
+  const double scale = identity::display_scale();
+  const double ow = (iokit::g_panel_width ? iokit::g_panel_width : id.panel_width) / scale,
+               oh = (iokit::g_panel_height ? iokit::g_panel_height : id.panel_height) / scale,
+               iw = (iokit::g_panel2_width ? iokit::g_panel2_width : id.panel2_width) / scale,
+               ih = (iokit::g_panel2_height ? iokit::g_panel2_height : id.panel2_height) / scale;
+  if (ow == 466 && oh == 678 && iw == 669 && ih == 951 && scale == 3) return;
+  const struct { uint64_t addr; double was, now; } sizes[] = {
+      // SpringBoardServices
+      {0x199E64318, 466, ow}, {0x199E64320, 678, oh}, {0x199E64338, 669, iw}, {0x199E64340, 951, ih},
+      {0x199E64348, 466, ow}, {0x199E64350, 678, oh}, {0x199E64358, 669, iw}, {0x199E64360, 951, ih},
+      // CoverSheetKit
+      {0x1B39ACBA8, 951, ih}, {0x1B39ACBB0, 669, iw}, {0x1B39ACCE8, 466, ow}, {0x1B39ACCF0, 678, oh},
+      {0x1B39ACCF8, 951, ih}, {0x1B39ACD00, 669, iw}, {0x1B39ACD08, 466, ow}, {0x1B39ACD10, 678, oh},
+      {0x1B39ACD18, 951, ih}, {0x1B39ACD20, 669, iw},
+      // SystemStatusUI, in pixels
+      {0x2248ABD78, 2853, ih * scale}, {0x2248ABD90, 2007, iw * scale},
+      // SpringBoard, and the half screens either side of its hinge
+      {0x225C068D0, 951, ih}, {0x225C068D8, 669, iw}, {0x225C06928, 951, ih}, {0x225C06930, 669, iw},
+      {0x225C07A48, 475.5, ih / 2}, {0x225C07A60, 475.5, ih / 2}, {0x225C07A68, 669, iw},
+  };
+  // SystemStatusUI's referenceScreenScale for its layouts at 3x: fmov d0, #3.0.
+  static const uint64_t kScales[] = {0x224801B60, 0x224801B74, 0x224801B94};
+  constexpr uint32_t kFmov3 = 0x1E611000, kFmov2 = 0x1E601000;
+  auto holds = [](uint64_t addr, const void* v, size_t n) {
+    return vm::range_in_guest(addr, n) && !vm::is_free(addr, n) && memcmp(reinterpret_cast<void*>(addr), v, n) == 0;
+  };
+  bool known = true;
+  for (const auto& s : sizes) known = known && holds(s.addr, &s.was, sizeof s.was);
+  for (uint64_t a : kScales) known = known && holds(a, &kFmov3, sizeof kFmov3);
+  if (!known) {
+    logf("ikernel: the cache's screen sizes are not the iPhone Duo's known ones: its panels are not fitted");
+    return;
+  }
+  auto put = [](uint64_t addr, const void* v, size_t n) {
+    if (!vm::write_code(addr, v, n)) fatal("cache size at %#llx: %s", (unsigned long long)addr, strerror(errno));
+  };
+  for (const auto& s : sizes) put(s.addr, &s.now, sizeof s.now);
+  if (scale == 2)
+    for (uint64_t a : kScales) put(a, &kFmov2, sizeof kFmov2);
+  logf("ikernel: iPhone Duo laid out for %gx%g and %gx%g points at %gx", ow, oh, iw, ih, scale);
 }
 
 constexpr uint32_t kSvcInsn = 0xD4001001u;           // svc #0x80
@@ -1062,6 +1113,7 @@ void map_shared_cache(const char* guest_dir) {
     if (!identity::mac() && !(identity::ios() && restore_metal_compositor()))
       apply_cache_words(host, gpu::kept_from("backboardd") ? "idroid-restore-apps" : "idroid-restore");
   }
+  fit_duo_panels();
   // Even GPU-backed extensions send their snapshots to the CPU window server.
   if (identity::ios() && (!gpu::present() || gpu::kept_from("backboardd"))) {
     apply_cache_words(host, "idroid-cpu");
