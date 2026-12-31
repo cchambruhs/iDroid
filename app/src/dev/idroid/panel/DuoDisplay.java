@@ -19,24 +19,24 @@ import android.view.Display;
 final class DuoDisplay {
     /**
      * A Pixel 10 Pro Fold's screens are taller (1080 x 2364) and nearer square (2076 x 2152) than
-     * the Duo's panels, which would leave bars on both. There the panels are the screens' own
-     * pixels: iOS lays the outer one out as a phone, and draws no more than is shown. The inner
-     * panel's picture lies a quarter turn from the device, so its sides are swapped.
+     * the Duo's panels, which would leave bars on both. There the panels take the screens' shapes
+     * at the Duo's widths in points, so icons and pages keep the Duo's sizes, and ikernel tells
+     * iOS's libraries (fit_duo_panels). The inner panel's picture lies a quarter turn from the
+     * device, so its sides are swapped. At 2x they are near the screens' own pixels.
      */
+    private static final int SCALE = 2;
     private static final int[] DUO_OUTER = {1398, 2034}, DUO_INNER = {2007, 2853},
-            PIXEL_OUTER = {1080, 2364}, PIXEL_INNER = {2152, 2076};
+            PIXEL_OUTER = {466 * SCALE, 1020 * SCALE}, PIXEL_INNER = {986 * SCALE, 951 * SCALE};
 
-    /** Experimental: asked for by a file pixel-fit beside the Duo's root, as apps still come out squashed. */
     private static boolean pixelFit(Context c) {
-        return "rango".equals(android.os.Build.DEVICE)
-                && new java.io.File(Device.DUO.home(c), "pixel-fit").exists();
+        return "rango".equals(android.os.Build.DEVICE);
     }
 
     /** ikernel's options for panels that are not the Duo's own size; none where they are. */
     static java.util.List<String> options(Context c) {
         if (!pixelFit(c)) return java.util.Collections.emptyList();
-        return java.util.Arrays.asList("--panel", PIXEL_OUTER[0] + "x" + PIXEL_OUTER[1] + "@460",
-                "--panel2", PIXEL_INNER[0] + "x" + PIXEL_INNER[1]);
+        return java.util.Arrays.asList("--panel", PIXEL_OUTER[0] + "x" + PIXEL_OUTER[1] + "@" + 460 * SCALE / 3,
+                "--panel2", PIXEL_INNER[0] + "x" + PIXEL_INNER[1], "--panel-scale", Integer.toString(SCALE));
     }
 
     private DuoDisplay() {}

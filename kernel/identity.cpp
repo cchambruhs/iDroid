@@ -70,6 +70,7 @@ const Identity& get() {
 }
 
 unsigned display_scale() { return g_scale; }
+void set_display_scale(unsigned scale) { g_scale = scale; }
 
 bool configure_display(const char* spec) {
   if (!phone()) return false;
