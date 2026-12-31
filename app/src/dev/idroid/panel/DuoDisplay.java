@@ -22,9 +22,10 @@ final class DuoDisplay {
      * the Duo's panels, which would leave bars on both. There the panels take the screens' shapes
      * at the Duo's widths in points, so icons and pages keep the Duo's sizes, and ikernel tells
      * iOS's libraries (fit_duo_panels). The inner panel's picture lies a quarter turn from the
-     * device, so its sides are swapped. At 2x they are near the screens' own pixels.
+     * device, so its sides are swapped. At 2x, near the screens' own pixels,
+     * SpringBoard still lays the inner one out as for another phone.
      */
-    private static final int SCALE = 2;
+    private static final int SCALE = 3;
     private static final int[] DUO_OUTER = {1398, 2034}, DUO_INNER = {2007, 2853},
             PIXEL_OUTER = {466 * SCALE, 1020 * SCALE}, PIXEL_INNER = {986 * SCALE, 951 * SCALE};
 
